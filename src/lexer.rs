@@ -67,6 +67,14 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
             while i < chars.len() && chars[i].is_ascii_digit() {
                 i += 1;
             }
+            // Número colado em letra (12abc): erro léxico
+            if i < chars.len() && chars[i].is_ascii_alphabetic() {
+                while i < chars.len() && chars[i].is_ascii_alphanumeric() {
+                    i += 1;
+                }
+                let lexema: String = chars[inicio..i].iter().collect();
+                return Err(format!("linha {linha}: número malformado '{lexema}'"));
+            }
             Categoria::Num
         } else if "=!<>".contains(c) {
             // = == != < <= > >=  (maior casamento: tenta pegar o '=' seguinte)
@@ -126,5 +134,6 @@ mod testes {
     fn erros_lexicos() {
         assert!(analisar("x = a_b").is_err());
         assert!(analisar("!x").is_err());
+        assert!(analisar("x = 12abc").is_err());
     }
 }
