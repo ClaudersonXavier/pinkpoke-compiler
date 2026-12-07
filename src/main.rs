@@ -1,7 +1,5 @@
-mod lexer;
-mod parser;
-
-use lexer::Categoria;
+use pinkpoke::lexer::{self, Categoria};
+use pinkpoke::parser;
 use std::{env, fs, process};
 
 fn main() {
