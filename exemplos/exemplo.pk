@@ -1,0 +1,30 @@
+int x, soma
+
+func dobro(int a)
+{
+   int r
+   r = a * 2
+   return r
+}
+
+proc mostrar(int v)
+{
+   display(v)
+}
+
+pink
+   x = 0
+   soma = 0
+   while (x < 10) {
+      x = x + 1
+      if (x == 2) {
+         skip
+      }
+      soma = soma + call dobro(x)
+      if (soma > 20) {
+         stop
+      }
+   }
+   exec mostrar(soma)
+   display(true)
+poke
