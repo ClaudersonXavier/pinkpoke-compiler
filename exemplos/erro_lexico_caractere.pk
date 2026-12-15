@@ -1,0 +1,7 @@
+int total
+
+pink
+   total = 10
+   total = total @ 2
+   display(total)
+poke

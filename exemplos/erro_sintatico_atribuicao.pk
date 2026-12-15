@@ -1,0 +1,6 @@
+int x
+
+pink
+   x 10
+   display(x)
+poke

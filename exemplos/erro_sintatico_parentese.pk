@@ -1,0 +1,8 @@
+int x
+
+pink
+   x = 1
+   if (x > 0 {
+      display(x)
+   }
+poke

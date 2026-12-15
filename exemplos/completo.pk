@@ -1,0 +1,59 @@
+int a, b, resultado
+bool ativo, maior
+
+func zero()
+{
+   return 0
+}
+
+func calcular(int x, int y, bool dobrar)
+{
+   int total
+   total = (x + y) * 2 - x / y
+   if (dobrar == true) {
+      total = total * 2
+   } else {
+      total = -total
+   }
+   return total
+}
+
+proc mostrar(int valor)
+{
+   display(valor)
+}
+
+proc separador()
+{
+   display(0)
+}
+
+pink
+   a = 10
+   b = 3
+   ativo = true
+   maior = a > b
+   resultado = call calcular(a, b, ativo) + call zero()
+   exec mostrar(resultado)
+   exec separador()
+   while (a >= 0) {
+      a = a - 1
+      if (a == 5) {
+         skip
+      }
+      if (a <= 2) {
+         stop
+      }
+      if (a != b) {
+         display(a)
+      }
+      if (b < a) {
+         {
+            display(true)
+         }
+      }
+   }
+   display(false)
+   display(maior)
+   display(42)
+poke
