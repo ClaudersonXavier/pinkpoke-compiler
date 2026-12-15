@@ -1,5 +1,5 @@
 use pinkpoke::lexer::{self, Categoria};
-use pinkpoke::parser;
+use pinkpoke::parser::{self, No};
 use std::{env, fs, process};
 
 fn main() {
@@ -46,9 +46,25 @@ fn main() {
 
     // Passo 2: sintático (recebe os tokens direto da memória)
     if modo != "lex" {
-        parser::analisar(&tokens)
+        let arvore = parser::analisar(&tokens)
             .unwrap_or_else(|e| sair(&format!("Erro sintático: {e}")));
+
+        println!("\n== Árvore sintática ==");
+        println!("{}", arvore.nome);
+        imprimir_filhos(&arvore, "");
         println!("\nAnálise sintática: programa aceito");
+    }
+}
+
+// Imprime os filhos de um nó, um por linha, com os ramos ├─ e └─, e desce em cada um.
+fn imprimir_filhos(no: &No, prefixo: &str) {
+    for (i, filho) in no.filhos.iter().enumerate() {
+        let ultimo = i == no.filhos.len() - 1;
+        let ramo = if ultimo { "└─ " } else { "├─ " };
+        println!("{prefixo}{ramo}{}", filho.nome);
+
+        let continuacao = if ultimo { "   " } else { "│  " };
+        imprimir_filhos(filho, &format!("{prefixo}{continuacao}"));
     }
 }
 
