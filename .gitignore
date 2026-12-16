@@ -17,6 +17,13 @@ target
 rustc-ice-*.txt
 
 docs/
+!docs/
+docs/*
+!docs/estudo-pratico-analisador-lexico.md
+!docs/banner.png
+!docs/trainer-cards.png
+!docs/icons/
+!docs/icons/*.png
 
 # RustRover
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
