@@ -1,7 +1,3 @@
-// Analisador léxico do PinkPoke.
-// Lê o código-fonte caractere por caractere e produz a lista de tokens e a tabela de símbolos.
-// Espaços, tabs e quebras de linha são descartados; cada token guarda a linha onde apareceu.
-
 pub const RESERVADAS: [&str; 17] = [
     "int", "bool", "func", "proc", "call", "exec", "if", "else", "while", "return", "stop",
     "skip", "display", "true", "false", "pink", "poke",
@@ -9,11 +5,11 @@ pub const RESERVADAS: [&str; 17] = [
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Categoria {
-    Id(usize), // identificador; guarda o índice na tabela de símbolos
+    Id(usize), // identificador
     Num,       // número inteiro
-    Reservada, // palavra reservada (int, while, pink...)
-    Simbolo,   // operador ou delimitador (+, ==, (, {, ,...)
-    Fim,       // fim do arquivo ($), facilita o sintático
+    Reservada, // palavra reservada
+    Simbolo,   // operador ou delimitador
+    Fim,       // fim do arquivo
 }
 
 #[derive(Debug, Clone)]
@@ -26,7 +22,7 @@ pub struct Token {
 #[derive(Debug)]
 pub struct Simbolo {
     pub lexema: String,
-    pub linha: usize, // linha da primeira ocorrência
+    pub linha: usize,
 }
 
 pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
@@ -40,7 +36,7 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
         let c = chars[i];
         let inicio = i;
 
-        // Espaçamento: descartado (só conta as linhas)
+        // Tirar o espaçamento e marcar as linhas
         if c == '\n' {
             linha += 1;
             i += 1;
@@ -77,7 +73,7 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
             }
             Categoria::Num
         } else if "=!<>".contains(c) {
-            // = == != < <= > >=  (maior casamento: tenta pegar o '=' seguinte)
+            // = == != < <= > >=
             i += 1;
             if i < chars.len() && chars[i] == '=' {
                 i += 1;
@@ -100,7 +96,7 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
     Ok((tokens, tabela))
 }
 
-// Devolve o índice do identificador na tabela; se ainda não existe, insere.
+// Devolve o índice do identificador na tabela;
 fn indice_na_tabela(tabela: &mut Vec<Simbolo>, lexema: &str, linha: usize) -> usize {
     if let Some(indice) = tabela.iter().position(|s| s.lexema == lexema) {
         return indice;

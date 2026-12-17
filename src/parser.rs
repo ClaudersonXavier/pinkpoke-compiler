@@ -1,13 +1,7 @@
-// Analisador sintático do PinkPoke.
-// Descendente recursivo (top-down), LL(1): uma função por regra da gramática (docs/01-gramatica.md),
-// e cada decisão olha só o token atual. As repetições { } viram laços while, sem recursão à esquerda.
-// Enquanto confere os tokens, monta a árvore sintática: cada regra vira um nó e cada token, uma folha.
-
 use crate::lexer::{Categoria, Token};
 
 type Resultado = Result<(), String>;
 
-// Um nó da árvore sintática: uma regra (<Comando>) ou um token (while, x, =).
 pub struct No {
     pub nome: String,
     pub filhos: Vec<No>,
@@ -15,12 +9,12 @@ pub struct No {
 
 struct Parser<'a> {
     tokens: &'a [Token],
-    pos: usize,     // índice do token atual (o lookahead)
-    pilha: Vec<No>, // nós em construção; o último é o da regra que está rodando
+    pos: usize,     // lookahead
+    pilha: Vec<No>, // Pilha do analisador sintatico
 }
 
 pub fn analisar(tokens: &[Token]) -> Result<No, String> {
-    // A pilha começa com uma raiz auxiliar, que vai receber o nó <Programa>
+    // A pilha começa com uma raiz auxiliar o nó inicial "<Programa>""
     let raiz = No { nome: String::new(), filhos: Vec::new() };
     let mut p = Parser { tokens, pos: 0, pilha: vec![raiz] };
     p.programa()?;
@@ -32,20 +26,19 @@ pub fn analisar(tokens: &[Token]) -> Result<No, String> {
 }
 
 impl Parser<'_> {
-    // ---------- Auxiliares ----------
 
     fn atual(&self) -> &Token {
         &self.tokens[self.pos]
     }
 
-    // Consome o token atual; ele vira uma folha do nó da regra que está rodando.
+    // Consome o token atual
     fn avanca(&mut self) {
         let folha = No { nome: self.atual().lexema.clone(), filhos: Vec::new() };
         self.pilha.last_mut().unwrap().filhos.push(folha);
         self.pos += 1;
     }
 
-    // Abre um nó para a regra, roda a regra e, se deu certo, pendura o nó no nó pai.
+    // Abre um nó para a regra e junta ao novo nó pai.
     fn no(&mut self, nome: &str, regra: impl FnOnce(&mut Self) -> Resultado) -> Resultado {
         self.pilha.push(No { nome: format!("<{nome}>"), filhos: Vec::new() });
         regra(self)?;
@@ -54,16 +47,14 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // O token atual é um destes lexemas?
     fn e_um(&self, lexemas: &[&str]) -> bool {
         lexemas.contains(&self.atual().lexema.as_str())
     }
 
     fn e_id(&self) -> bool {
-        matches!(self.atual().categoria, Categoria::Id(_))
+       return matches!(self.atual().categoria, Categoria::Id(_))
     }
 
-    // Consome o token se for o esperado; senão, erro.
     fn espera(&mut self, lexema: &str) -> Resultado {
         if self.e_um(&[lexema]) {
             self.avanca();
@@ -87,7 +78,7 @@ impl Parser<'_> {
         Err(format!("linha {}: {msg}, encontrado '{}'", t.linha, t.lexema))
     }
 
-    // ---------- Estrutura do programa ----------
+    // Estrutura do programa
 
     // <Programa> ::= <Declarações> <Bloco principal>
     fn programa(&mut self) -> Resultado {
@@ -120,7 +111,6 @@ impl Parser<'_> {
     }
 
     // <Bloco> ::= '{' { <Declarar variável> } <Comando> { <Comando> } '}'
-    // (só variáveis: funções e procedimentos não podem ser aninhados)
     fn bloco(&mut self) -> Resultado {
         self.no("Bloco", |p| {
             p.espera("{")?;
@@ -141,7 +131,7 @@ impl Parser<'_> {
         })
     }
 
-    // <Comando> { <Comando> }  (trecho comum a <Bloco principal>, <Bloco> e <Comandos>; não vira nó)
+    // <Comando> { <Comando> } 
     fn lista_de_comandos(&mut self) -> Resultado {
         self.comando()?;
         while self.inicia_comando() {
@@ -150,12 +140,12 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // FIRST(<Comando>) = ID exec if while return stop skip display {
+    // <Comando> = ID exec if while return stop skip display {
     fn inicia_comando(&self) -> bool {
         self.e_id() || self.e_um(&["exec", "if", "while", "return", "stop", "skip", "display", "{"])
     }
 
-    // ---------- Declarações ----------
+    //  Declarações 
 
     // <Declarar variável> ::= <Tipo> ID { ',' ID }
     fn declarar_variavel(&mut self) -> Resultado {
@@ -184,11 +174,10 @@ impl Parser<'_> {
 
     // <Função>       ::= 'func' ID '(' [ <Parâmetros> ] ')' <Bloco>
     // <Procedimento> ::= 'proc' ID '(' [ <Parâmetros> ] ')' <Bloco>
-    // As duas regras só diferem na primeira palavra, então dividem a mesma função.
     fn funcao_ou_procedimento(&mut self) -> Resultado {
         let nome = if self.e_um(&["func"]) { "Função" } else { "Procedimento" };
         self.no(nome, |p| {
-            p.avanca(); // 'func' ou 'proc' (já conferido em declaracoes)
+            p.avanca();
             p.espera_id()?;
             p.espera("(")?;
             if p.e_um(&["int", "bool"]) {
@@ -213,12 +202,11 @@ impl Parser<'_> {
         })
     }
 
-    // ---------- Comandos ----------
+    //  Comandos 
 
     // <Comando> ::= <Atribuição> | <Chamada de procedimento> | <Desvio condicional> | <Comando de laço>
     //             | <Retorno de valor> | <Desvio incondicional de parada>
     //             | <Desvio incondicional de iteração> | <Impressão na tela> | <Comandos>
-    // O token atual decide a alternativa (todos os FIRST são diferentes).
     fn comando(&mut self) -> Resultado {
         self.no("Comando", |p| {
             if p.e_id() {
@@ -241,7 +229,7 @@ impl Parser<'_> {
     // <Atribuição> ::= ID '=' <Expressão>
     fn atribuicao(&mut self) -> Resultado {
         self.no("Atribuição", |p| {
-            p.avanca(); // ID (já conferido em comando)
+            p.avanca();
             p.espera("=")?;
             p.expressao()
         })
@@ -250,7 +238,7 @@ impl Parser<'_> {
     // <Chamada de procedimento> ::= 'exec' ID '(' [ <Argumentos> ] ')'
     fn chamada_de_procedimento(&mut self) -> Resultado {
         self.no("Chamada de procedimento", |p| {
-            p.avanca(); // 'exec'
+            p.avanca();
             p.espera_id()?;
             p.argumentos()
         })
@@ -259,7 +247,7 @@ impl Parser<'_> {
     // <Desvio condicional> ::= 'if' '(' <Expressão> ')' <Comandos> [ 'else' <Comandos> ]
     fn desvio_condicional(&mut self) -> Resultado {
         self.no("Desvio condicional", |p| {
-            p.avanca(); // 'if'
+            p.avanca();
             p.espera("(")?;
             p.expressao()?;
             p.espera(")")?;
@@ -275,7 +263,7 @@ impl Parser<'_> {
     // <Comando de laço> ::= 'while' '(' <Expressão> ')' <Comandos>
     fn comando_de_laco(&mut self) -> Resultado {
         self.no("Comando de laço", |p| {
-            p.avanca(); // 'while'
+            p.avanca();
             p.espera("(")?;
             p.expressao()?;
             p.espera(")")?;
@@ -286,7 +274,7 @@ impl Parser<'_> {
     // <Retorno de valor> ::= 'return' <Expressão>
     fn retorno_de_valor(&mut self) -> Resultado {
         self.no("Retorno de valor", |p| {
-            p.avanca(); // 'return'
+            p.avanca();
             p.expressao()
         })
     }
@@ -295,7 +283,7 @@ impl Parser<'_> {
     // <Desvio incondicional de iteração> ::= 'skip'
     fn palavra_sozinha(&mut self, nome: &str) -> Resultado {
         self.no(nome, |p| {
-            p.avanca(); // 'stop' ou 'skip'
+            p.avanca();
             Ok(())
         })
     }
@@ -303,7 +291,7 @@ impl Parser<'_> {
     // <Impressão na tela> ::= 'display' '(' ( ID | NUM | 'true' | 'false' ) ')'
     fn impressao_na_tela(&mut self) -> Resultado {
         self.no("Impressão na tela", |p| {
-            p.avanca(); // 'display'
+            p.avanca();
             p.espera("(")?;
             if p.e_id() || p.atual().categoria == Categoria::Num || p.e_um(&["true", "false"]) {
                 p.avanca();
@@ -330,7 +318,7 @@ impl Parser<'_> {
         self.espera(")")
     }
 
-    // ---------- Expressões ----------
+    //  Expressões 
 
     // <Expressão> ::= <Expressão aritmética> [ <Operador relacional> <Expressão aritmética> ]
     fn expressao(&mut self) -> Resultado {
@@ -392,7 +380,7 @@ impl Parser<'_> {
     // <Chamada de função> ::= 'call' ID '(' [ <Argumentos> ] ')'
     fn chamada_de_funcao(&mut self) -> Resultado {
         self.no("Chamada de função", |p| {
-            p.avanca(); // 'call'
+            p.avanca();
             p.espera_id()?;
             p.argumentos()
         })

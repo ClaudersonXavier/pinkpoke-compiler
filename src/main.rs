@@ -3,7 +3,7 @@ use pinkpoke::parser::{self, No};
 use std::{env, fs, process};
 
 fn main() {
-    // Uso: pinkpoke [lex|parse] arquivo.pk
+    // Uso: "pinkpoke [lex|parse] arquivo.pk"
     let args: Vec<String> = env::args().skip(1).collect();
 
     let (modo, caminho) = match args.as_slice() {
@@ -44,7 +44,7 @@ fn main() {
         }
     }
 
-    // Passo 2: sintático (recebe os tokens direto da memória)
+    // Passo 2: sintático
     if modo != "lex" {
         let arvore = parser::analisar(&tokens)
             .unwrap_or_else(|e| sair(&format!("Erro sintático: {e}")));
@@ -56,7 +56,7 @@ fn main() {
     }
 }
 
-// Imprime os filhos de um nó, um por linha, com os ramos ├─ e └─, e desce em cada um.
+// Imprime os filhos de um nó, um por linha
 fn imprimir_filhos(no: &No, prefixo: &str) {
     for (i, filho) in no.filhos.iter().enumerate() {
         let ultimo = i == no.filhos.len() - 1;
