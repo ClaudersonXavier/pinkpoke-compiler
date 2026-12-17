@@ -56,7 +56,8 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
             if RESERVADAS.contains(&lexema.as_str()) {
                 Categoria::Reservada
             } else {
-                Categoria::Id(indice_na_tabela(&mut tabela, &lexema, linha))
+                tabela.push(Simbolo { lexema, linha });
+                Categoria::Id(tabela.len() - 1)
             }
         } else if c.is_ascii_digit() {
             // NUM = digito+
@@ -94,13 +95,4 @@ pub fn analisar(fonte: &str) -> Result<(Vec<Token>, Vec<Simbolo>), String> {
 
     tokens.push(Token { categoria: Categoria::Fim, lexema: "$".to_string(), linha });
     Ok((tokens, tabela))
-}
-
-// Devolve o índice do identificador na tabela;
-fn indice_na_tabela(tabela: &mut Vec<Simbolo>, lexema: &str, linha: usize) -> usize {
-    if let Some(indice) = tabela.iter().position(|s| s.lexema == lexema) {
-        return indice;
-    }
-    tabela.push(Simbolo { lexema: lexema.to_string(), linha });
-    tabela.len() - 1
 }

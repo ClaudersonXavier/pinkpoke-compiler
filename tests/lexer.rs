@@ -14,10 +14,11 @@ fn maior_casamento() {
 }
 
 #[test]
-fn tabela_sem_repeticao() {
+fn uma_entrada_por_ocorrencia() {
     let (tokens, tabela) = analisar("x = x + y").unwrap();
-    assert_eq!(tabela.len(), 2);
-    assert_eq!(tokens[0].categoria, tokens[2].categoria); // os dois "x" apontam para o mesmo símbolo
+    assert_eq!(tabela.len(), 3); // x, x, y: o nome repetido ganha outra entrada
+    assert_ne!(tokens[0].categoria, tokens[2].categoria); // cada "x" aponta para a própria entrada
+    assert_eq!(tabela[0].lexema, tabela[1].lexema); // mesmo nome; o semântico decide se é a mesma variável
 }
 
 #[test]
